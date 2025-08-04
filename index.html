@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Foraging Game</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.js"></script>
+  <style>
+    body { margin: 0; padding: 0; }
+    canvas { display: block; margin: auto; }
+    #overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background-color: rgba(0,0,0,0.75);
+      color: white;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #overlay button {
+      margin-top: 20px;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <h1>Welcome to the Foraging Game!</h1>
+    <p>You and your partner (the blue square) will collect berries from bushes.</p>
+    <p>You are the <span style="color: red; font-weight: bold">red square</span>. Use <strong>WASD</strong> keys to move.</p>
+    <p><strong>Purple berries</strong> earn you points. <strong>Orange berries</strong> lose you points.</p>
+    <p>Your final score = Your score + Partner's score − Wrong berries collected by both.</p>
+    <p>You’ll first go through a quick tutorial to practice!</p>
+    <button id="startButton">Start Tutorial</button>
+  </div>
+
+<script>
+  const config = {
+    type: Phaser.AUTO,
+    width: 800,
+    height: 600,
+    backgroundColor: '#7ab67a',
+    physics: {
+      default: 'arcade',
+      arcade: {
+        debug: false
+      }
+    },
+    scene: [TutorialScene, MainGameScene, EndScene]
+  };
+
+  const gameData = {
+    condition: null,
+    playerScore: 0,
+    botScore: 0,
+    playerWrongBerries: 0,
+    botWrongBerries: 0,
+    playerMoves: 0,
+    totalTime: 0
+  };
+
+  function assignCondition() {
+    const conditions = ['activeHarm', 'passiveHarm', 'control'];
+    return conditions[Math.floor(Math.random() * conditions.length)];
+  }
+
+  document.getElementById('startButton').addEventListener('click', () => {
+    document.getElementById('overlay').style.display = 'none';
+    gameData.condition = assignCondition();
+    new Phaser.Game(config);
+  });
+
+  // --- Tutorial Scene ---
+  function TutorialScene() {
+    Phaser.Scene.call(this, { key: 'TutorialScene' });
+  }
+  TutorialScene.prototype = Object.create(Phaser.Scene.prototype);
+  TutorialScene.prototype.constructor = TutorialScene;
+
+  TutorialScene.prototype.create = function() {
+    this.add.text(20, 20, 'Tutorial: Use WASD to move', { font: '20px Arial', fill: '#fff' });
+
+    this.player = this.add.rectangle(400, 300, 20, 20, 0xff0000); // red player
+    this.physics.add.existing(this.player);
+    this.player.body.setCollideWorldBounds(true);
+
+    this.bush1 = this.add.circle(500, 300, 20, 0x2e8b57);
+    this.berry = this.add.circle(500, 300, 10, 0x800080); // Purple berry
+    this.physics.add.existing(this.berry);
+    this.berry.setData('type', 'purple');
+
+    this.phase = 0;
+
+    this.cursors = this.input.keyboard.addKeys({
+      W: Phaser.Input.Keyboard
